@@ -220,13 +220,16 @@ O **Iniciar rápido estava desligado**. Sem ele, o botão do controle desliga a 
 
 ### Stremio travando e fechando (18/12)
 
-O Stremio roda em duas partes: o app (~260 MB, com o player mpv) e um servidor de streaming em outro processo (~170 MB). Com ~380 MB livres na TV, não sobra folga:
+O Stremio roda em duas partes: o app e um servidor de streaming em outro processo, que baixa o torrent. O sistema da TCL (dentro do `services.jar`; não dá para mudar, a TV é travada) **mata qualquer processo fora da tela que passe de 150 MB** (log `Traper_debug`, motivo "Memory Shrinker"). As únicas exceções são Netflix, YouTube e alguns apps da TCL. O servidor do Stremio vive perto desse limite:
 
-- O gerenciador de memória da TCL ("Memory Shrinker") matou o servidor várias vezes no meio do vídeo, mesmo com o Stremio na tela: 7 vezes em 05/12 (20:37–21:00) e 3 em 18/12 (22:02–22:04). Sem o servidor o vídeo para de carregar, o player trava e o Android fecha o app como "não responde". Em 18/12 o Prime Video também estava aberto e a Play Store atualizando. Para ver: `adb shell dumpsys activity exit-info com.stremio.one`.
-- O chip só decodifica HEVC (H.265), H.264, VP9 e AV1 por hardware **até 1080p** (1920x1088, em `/vendor/etc/media_codecs.xml`). Um vídeo 4K/2160p cai na decodificação por software, que trava: é o erro de HEVC.
-- A restrição em segundo plano não é a causa: as mortes são por memória, com o app na frente.
-
-O que fazer: escolher fontes até 1080p (HEVC em 1080p roda por hardware; x264/H.264 é o mais seguro) e evitar 4K, 2160p, HDR, DV, REMUX e arquivos enormes (no Torrentio dá para esconder 4K, HDR e Dolby Vision). Antes de uma sessão longa, feche Prime Video e Kick ou reinicie a TV. Em 18/12 o Stremio (1.14.1), o YouTube, o Prime, a Crunchyroll e a Kick tinham atualizado e perdido a compilação completa: foram recompilados (`otimizar-apps.ps1` faz o mesmo).
+- Na versão 1.14.1 (Play Store, 09/12) ele passava de 150 MB até parado. A TV matava o servidor no meio do filme, a TCL proíbe religar, o player travava e o Android fechava o app como "não responde". Para ver: `adb shell dumpsys activity exit-info com.stremio.one`.
+- Em 18/12 o Stremio voltou para a **1.10.4**, o APK oficial para Android TV do site do Stremio (mesma assinatura da versão da Play). Parado, o servidor fica em ~135 MB; tocando, às vezes ainda passa do limite, mas essa versão religa o servidor sozinha e não fecha.
+- **A atualização automática da Play Store está desligada** (a Play da TV não tem opção por app). Atualize os outros apps em Play Store > Gerenciar apps e jogos > Atualizações, pulando o Stremio; "Atualizar tudo" leva ele de volta para a 1.14.
+- Enquanto o torrent baixa (o Stremio baixa o arquivo inteiro, a até ~3,5 MB/s), o app (~205 MB) e o servidor (~150 MB) ocupam quase toda a memória livre e o controle fica lento. Arquivos menores terminam de baixar antes. Limitar conexões e velocidade pela API do servidor não fica: o app regrava o padrão ao abrir.
+- **Não ligue o cache em disco do Stremio**: com 512 MB de cache o servidor encheu o armazenamento da TV (0 bytes livres) e só liberou fechando o app. Deixe "sem cache".
+- O chip decodifica HEVC, H.264, VP9 e AV1 por hardware só até 1080p (1920x1088, em `/vendor/etc/media_codecs.xml`); 4K/2160p vai para software e trava.
+- O que tiraria o peso da TV seria rodar o servidor do Stremio num computador da rede e apontar o Stremio da TV para ele. Ficou de fora porque o notebook não fica ligado.
+- Em 18/12 o YouTube, o Prime, a Crunchyroll e a Kick tinham atualizado e perdido a compilação completa: foram recompilados, junto com o Stremio 1.10.4 (`otimizar-apps.ps1` faz o mesmo).
 
 Os números de cada medição estão em `desempenho\` (1-antes, 2-sem-pesos, 3-speed, 4-depois; 5-escala0/05/1 e 6-anim05 para as transições; 7-twitch-kick, 8-kick-speed e 8-twitch-speed para os apps novos).
 
