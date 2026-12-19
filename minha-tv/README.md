@@ -209,7 +209,24 @@ Testado e descartado:
 - **Liberar memória em segundo plano**: não muda a fluidez dentro do app, mas reduz as vezes em que o sistema mata o app e ele precisa abrir do zero (no dia dos ajustes, antes deles, o Prime foi morto 3 vezes).
 - **Alexa**: era mantida por escolha; saiu em 12/11. Veja [Alexa](#alexa).
 
-Dica: desligar pelo controle **não reinicia** esta TV (ela entra num modo de espera rápido; ficou mais de 12 h sem reiniciar). Com o tempo a memória comprimida enche (433 MB depois de 12 h, contra bem menos logo após ligar). Se os apps começarem a ficar lentos, **reinicie de verdade**: Configurações > Preferências do dispositivo > Sobre > Reiniciar.
+Dica: desligar pelo controle **não reinicia** esta TV, desde que **Configurações > Preferências do dispositivo > Iniciar rápido** esteja ligado (vem ligado de fábrica). Ela entra num modo de espera rápido e volta em poucos segundos; a própria TCL faz um boot completo a cada 100 desligadas ou 400 horas nesse modo. Com o tempo a memória comprimida enche (433 MB depois de 12 h, contra bem menos logo após ligar). Se os apps começarem a ficar lentos, **reinicie de verdade** (uma vez por semana basta): Configurações > Preferências do dispositivo > Sobre > Reiniciar. Depois de reiniciar ela fica pesada por alguns minutos, então faça isso quando não for usar logo.
+
+### TV lenta logo depois de ligar (28/11)
+
+O **Iniciar rápido estava desligado**. Sem ele, o botão do controle desliga a TV de verdade e cada ligada vira um boot completo: logo da TCL e depois alguns minutos com o sistema a ~96% de CPU e a Play Store atualizando, com tudo lento (até o controle). Entre 10/11 e 28/11 o contador de boots completos foi de 59 para 94, e o de voltas do modo de espera só de 281 para 288. Depois que a TV assenta, o desempenho é o mesmo de 12/11.
+
+- Religado e conferido em 28/11: depois de desligar no controle, a TV voltou do modo de espera sem reiniciar (contador de voltas 288 -> 289, tela acesa ~0,1 s depois do botão). O log da TCL confirmou: `set str on ... max_cnt = 100, max_hours = 400`.
+- Quem desligou não ficou registrado. Nada do debloat nem dos scripts daqui mexe nessa opção (o TGuard e o Painel rápido nem usam essa função). No sistema, quem usa essa função são as Configurações (à mão), o app de configurações da TCL, o menu de fábrica e o TTVS, o atualizador da TCL, que também instalou uma versão nova das Configurações em 19/11. **Se a TV voltar a demorar para ligar, confira essa opção primeiro.**
+
+### Stremio travando e fechando (18/12)
+
+O Stremio roda em duas partes: o app (~260 MB, com o player mpv) e um servidor de streaming em outro processo (~170 MB). Com ~380 MB livres na TV, não sobra folga:
+
+- O gerenciador de memória da TCL ("Memory Shrinker") matou o servidor várias vezes no meio do vídeo, mesmo com o Stremio na tela: 7 vezes em 05/12 (20:37–21:00) e 3 em 18/12 (22:02–22:04). Sem o servidor o vídeo para de carregar, o player trava e o Android fecha o app como "não responde". Em 18/12 o Prime Video também estava aberto e a Play Store atualizando. Para ver: `adb shell dumpsys activity exit-info com.stremio.one`.
+- O chip só decodifica HEVC (H.265), H.264, VP9 e AV1 por hardware **até 1080p** (1920x1088, em `/vendor/etc/media_codecs.xml`). Um vídeo 4K/2160p cai na decodificação por software, que trava: é o erro de HEVC.
+- A restrição em segundo plano não é a causa: as mortes são por memória, com o app na frente.
+
+O que fazer: escolher fontes até 1080p (HEVC em 1080p roda por hardware; x264/H.264 é o mais seguro) e evitar 4K, 2160p, HDR, DV, REMUX e arquivos enormes (no Torrentio dá para esconder 4K, HDR e Dolby Vision). Antes de uma sessão longa, feche Prime Video e Kick ou reinicie a TV. Em 18/12 o Stremio (1.14.1), o YouTube, o Prime, a Crunchyroll e a Kick tinham atualizado e perdido a compilação completa: foram recompilados (`otimizar-apps.ps1` faz o mesmo).
 
 Os números de cada medição estão em `desempenho\` (1-antes, 2-sem-pesos, 3-speed, 4-depois; 5-escala0/05/1 e 6-anim05 para as transições; 7-twitch-kick, 8-kick-speed e 8-twitch-speed para os apps novos).
 
